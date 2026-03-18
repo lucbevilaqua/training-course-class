@@ -1,98 +1,146 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# NestJS Template
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend template moderno com NestJS + Fastify + Drizzle ORM + PostgreSQL (Supabase).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## Stack
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+| Camada | Tecnologia | Por quê |
+|---|---|---|
+| Runtime | Node.js + TypeScript | Tipagem forte, ecossistema maduro |
+| Framework | NestJS + Fastify | Estrutura escalável, Fastify ~2x mais rápido que Express |
+| ORM / Migrations | Drizzle ORM | Type-safe, leve, sem "magic", migrations versionadas |
+| Banco | PostgreSQL (Supabase) | Isolado — fácil de trocar |
+| Validação | class-validator + ValidationPipe | Schema validation automática nos DTOs |
+| Segurança | @fastify/helmet + @nestjs/throttler | Headers de segurança + rate limiting global |
 
-## Project setup
+---
 
-```bash
-$ npm install
+## Estrutura
+
+```
+src/
+├── common/
+│   └── filters/
+│       └── global-exception.filter.ts  # Formato de erro consistente em toda a API
+├── database/
+│   ├── migrations/                     # Arquivos SQL gerados pelo Drizzle
+│   ├── schema/
+│   │   ├── users.schema.ts             # Definição da tabela + tipos inferidos
+│   │   └── index.ts                    # Re-export central dos schemas
+│   └── database.module.ts              # Módulo global — isola o driver do banco
+├── users/
+│   ├── dto/
+│   │   └── create-user.dto.ts          # Validação do body da request
+│   ├── users.controller.ts             # Rotas HTTP
+│   ├── users.service.ts                # Regras de negócio
+│   └── users.module.ts
+├── app.module.ts                       # Módulo raiz
+└── main.ts                             # Bootstrap: Fastify, Helmet, CORS, Pipes
 ```
 
-## Compile and run the project
+---
+
+## Configuração
+
+### 1. Instalar dependências
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm install
 ```
 
-## Run tests
+### 2. Variáveis de ambiente
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+cp .env.example .env
 ```
 
-## Deployment
+Preencha `DATABASE_URL` com a connection string do Supabase:
+> Supabase → Project Settings → Database → Connection string (URI mode)
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+```env
+DATABASE_URL=postgresql://postgres:[PASSWORD]@db.[REF].supabase.co:5432/postgres
+ALLOWED_ORIGINS=http://localhost:3000,https://meuapp.com
+```
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+---
+
+## Migrations
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+# Gerar migration a partir dos schemas (após alterar src/database/schema/)
+npm run db:generate
+
+# Aplicar migrations no banco
+npm run db:migrate
+
+# Visualizar banco no browser (Drizzle Studio)
+npm run db:studio
+
+# Push direto sem migration (útil em desenvolvimento inicial)
+npm run db:push
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+---
 
-## Resources
+## Desenvolvimento
 
-Check out a few resources that may come in handy when working with NestJS:
+```bash
+npm run start:dev
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+---
 
-## Support
+## Build & Produção
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+```bash
+npm run build
+npm run start
+```
 
-## Stay in touch
+---
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## Endpoint disponível
 
-## License
+```
+POST /api/v1/users
+Content-Type: application/json
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+{
+  "name": "João Silva",
+  "email": "joao@email.com",
+  "password": "minimo8chars"
+}
+```
+
+**Resposta 201:**
+```json
+{
+  "id": "uuid",
+  "name": "João Silva",
+  "email": "joao@email.com",
+  "createdAt": "...",
+  "updatedAt": "..."
+}
+```
+
+> `passwordHash` nunca é retornado na resposta.
+
+---
+
+## Segurança implementada
+
+- **Helmet** — headers HTTP de segurança (XSS, clickjacking, etc.)
+- **CORS** — origens permitidas configuráveis por env
+- **Rate Limiting** — 20 requests / 60s por IP (configurável via `THROTTLE_TTL` e `THROTTLE_LIMIT`)
+- **ValidationPipe** — `whitelist: true` strips campos não declarados no DTO, `forbidNonWhitelisted` rejeita requests com campos extras
+- **bcrypt** — senhas com salt rounds 12
+
+---
+
+## Trocar o banco (Supabase → outro PostgreSQL)
+
+Apenas altere `DATABASE_URL` no `.env`. O `DatabaseModule` aceita qualquer PostgreSQL pois usa `postgres-js` como driver.
+
+Para trocar de driver (ex: `pg`, `neon`), edite apenas `src/database/database.module.ts` — nenhum outro arquivo precisa mudar.

@@ -1,20 +1,33 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
+import { DatabaseModule } from './database/database.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true
+    // Environment variables — available everywhere
+    ConfigModule.forRoot({ isGlobal: true }),
+
+    // Rate limiting — globally applied via APP_GUARD below
+    ThrottlerModule.forRootAsync({
+      useFactory: () => ({
+        throttlers: [
+          {
+            ttl: parseInt(process.env.THROTTLE_TTL ?? '60000'),
+            limit: parseInt(process.env.THROTTLE_LIMIT ?? '20'),
+          },
+        ],
+      }),
     }),
-    TypeOrmModule.forRoot({
-      type: 'postgres',
-      host: process.env.DATABASE_HOST,
-      username: process.env.DATABASE_USER,
-      password: process.env.DATABASE_PASSWORD,
-      entities: [],
-      synchronize: true,
-    }),
+
+    DatabaseModule,
+    UsersModule,
+  ],
+  providers: [
+    // Applies rate limiting to every route globally
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })
 export class AppModule {}
